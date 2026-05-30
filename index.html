@@ -56,6 +56,24 @@ let obstacles = [];
 
 const keys = {};
 
+    let touchStartX = 0;
+
+canvas.addEventListener("touchstart", (e) => {
+    touchStartX = e.touches[0].clientX;
+});
+
+canvas.addEventListener("touchend", (e) => {
+    let touchEndX = e.changedTouches[0].clientX;
+
+    if (touchEndX < touchStartX - 30) {
+        player.x -= 60; // свайп вліво
+    }
+
+    if (touchEndX > touchStartX + 30) {
+        player.x += 60; // свайп вправо
+    }
+});
+
 document.addEventListener("keydown", e=>{
     keys[e.key] = true;
 });
