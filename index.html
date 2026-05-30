@@ -3,13 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Збирач пляшок</title>
+<title>Збирач пляшок 2.0</title>
 
 <style>
+
 body{
     margin:0;
     overflow:hidden;
     background:#222;
+    touch-action:none;
 }
 
 canvas{
@@ -25,15 +27,43 @@ canvas{
     color:white;
     font-size:24px;
     font-family:Arial;
+    z-index:100;
 }
+
+#controls{
+    position:fixed;
+    bottom:20px;
+    width:100%;
+    display:flex;
+    justify-content:space-around;
+    z-index:100;
+}
+
+#controls button{
+    width:90px;
+    height:90px;
+    border:none;
+    border-radius:50%;
+    font-size:35px;
+    opacity:0.8;
+}
+
 </style>
 </head>
+
 <body>
 
 <div id="score">Очки: 0</div>
+
 <canvas id="game"></canvas>
 
+<div id="controls">
+    <button id="left">⬅️</button>
+    <button id="right">➡️</button>
+</div>
+
 <script>
+
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 
@@ -42,13 +72,14 @@ canvas.height = 700;
 
 let score = 0;
 let gameOver = false;
+let roadOffset = 0;
 
 const player = {
-    x: 175,
-    y: 580,
-    width: 50,
-    height: 80,
-    speed: 8
+    x:175,
+    y:580,
+    width:50,
+    height:80,
+    speed:8
 };
 
 let bottles = [];
@@ -56,60 +87,76 @@ let obstacles = [];
 
 const keys = {};
 
-    let touchStartX = 0;
-
-canvas.addEventListener("touchstart", (e) => {
-    touchStartX = e.touches[0].clientX;
+document.addEventListener("keydown",(e)=>{
+    keys[e.key]=true;
 });
 
-canvas.addEventListener("touchend", (e) => {
-    let touchEndX = e.changedTouches[0].clientX;
+document.addEventListener("keyup",(e)=>{
+    keys[e.key]=false;
+});
 
-    if (touchEndX < touchStartX - 30) {
-        player.x -= 60; // свайп вліво
+document.getElementById("left").onclick=()=>{
+    player.x-=50;
+};
+
+document.getElementById("right").onclick=()=>{
+    player.x+=50;
+};
+
+let touchStartX = 0;
+
+canvas.addEventListener("touchstart",(e)=>{
+    touchStartX=e.touches[0].clientX;
+});
+
+canvas.addEventListener("touchend",(e)=>{
+
+    let touchEndX=e.changedTouches[0].clientX;
+
+    if(touchEndX < touchStartX-30){
+        player.x-=60;
     }
 
-    if (touchEndX > touchStartX + 30) {
-        player.x += 60; // свайп вправо
+    if(touchEndX > touchStartX+30){
+        player.x+=60;
     }
-});
 
-document.addEventListener("keydown", e=>{
-    keys[e.key] = true;
-});
-
-document.addEventListener("keyup", e=>{
-    keys[e.key] = false;
 });
 
 function spawnBottle(){
+
     bottles.push({
-        x: Math.random()*350,
-        y: -30,
-        width: 25,
-        height: 40
+        x:Math.random()*340+10,
+        y:-50,
+        width:25,
+        height:40
     });
+
 }
 
 function spawnObstacle(){
+
     obstacles.push({
-        x: Math.random()*340,
-        y: -50,
-        width: 60,
-        height: 60
+        x:Math.random()*320+20,
+        y:-60,
+        width:60,
+        height:60
     });
+
 }
 
-setInterval(spawnBottle,1200);
-setInterval(spawnObstacle,1500);
+setInterval(spawnBottle,1000);
+setInterval(spawnObstacle,1400);
 
 function rectCollision(a,b){
-    return (
+
+    return(
         a.x < b.x+b.width &&
         a.x+a.width > b.x &&
         a.y < b.y+b.height &&
         a.y+a.height > b.y
     );
+
 }
 
 function update(){
@@ -117,99 +164,115 @@ function update(){
     if(gameOver) return;
 
     if(keys["ArrowLeft"]){
-        player.x -= player.speed;
+        player.x-=player.speed;
     }
 
     if(keys["ArrowRight"]){
-        player.x += player.speed;
+        player.x+=player.speed;
     }
 
-    if(player.x < 0) player.x = 0;
-    if(player.x > canvas.width-player.width)
-        player.x = canvas.width-player.width;
+    player.x=Math.max(
+        40,
+        Math.min(
+            player.x,
+            canvas.width-player.width-40
+        )
+    );
 
     bottles.forEach((b,index)=>{
 
-        b.y += 5;
+        b.y+=6;
 
         if(rectCollision(player,b)){
+
             bottles.splice(index,1);
+
             score++;
-            document.getElementById("score").innerText =
-            "Очки: " + score;
+
+            document.getElementById("score").innerText=
+            "Очки: "+score;
         }
 
-        if(b.y > canvas.height){
+        if(b.y>canvas.height){
             bottles.splice(index,1);
         }
+
     });
 
     obstacles.forEach((o,index)=>{
 
-        o.y += 7;
+        o.y+=8;
 
         if(rectCollision(player,o)){
-            gameOver = true;
+            gameOver=true;
         }
 
-        if(o.y > canvas.height){
+        if(o.y>canvas.height){
             obstacles.splice(index,1);
         }
+
     });
+
 }
-
-let roadOffset = 0;
-
 function drawRoad(){
 
     roadOffset += 8;
 
-    ctx.fillStyle="#2d2d2d";
+    ctx.fillStyle="#2b2b2b";
     ctx.fillRect(0,0,canvas.width,canvas.height);
 
-    // Узбіччя
+    // Трава
     ctx.fillStyle="#2f8f2f";
     ctx.fillRect(0,0,40,canvas.height);
     ctx.fillRect(canvas.width-40,0,40,canvas.height);
 
-    // Лінії дороги
+    // Біла розмітка
     ctx.strokeStyle="white";
     ctx.lineWidth=5;
 
-    for(let y=-50 + (roadOffset % 50); y<canvas.height; y+=50){
+    for(
+        let y=-50+(roadOffset%50);
+        y<canvas.height;
+        y+=50
+    ){
 
         ctx.beginPath();
         ctx.moveTo(canvas.width/2,y);
         ctx.lineTo(canvas.width/2,y+25);
         ctx.stroke();
+
     }
+
 }
 
 function drawPlayer(){
 
     // Колеса
-    ctx.fillStyle = "black";
+    ctx.fillStyle="black";
+
     ctx.beginPath();
-    ctx.arc(player.x + 12, player.y + 65, 10, 0, Math.PI * 2);
+    ctx.arc(player.x+12,player.y+65,10,0,Math.PI*2);
     ctx.fill();
 
     ctx.beginPath();
-    ctx.arc(player.x + 38, player.y + 65, 10, 0, Math.PI * 2);
+    ctx.arc(player.x+38,player.y+65,10,0,Math.PI*2);
     ctx.fill();
 
-    // Корпус мотоцикла
-    ctx.fillStyle = "#ff6600";
-    ctx.fillRect(player.x + 8, player.y + 15, 34, 25);
+    // Корпус
+    ctx.fillStyle="#ff6600";
+    ctx.fillRect(player.x+8,player.y+18,34,25);
 
     // Бак
-    ctx.fillStyle = "#ff3300";
-    ctx.fillRect(player.x + 12, player.y + 5, 26, 15);
+    ctx.fillStyle="#ff3300";
+    ctx.fillRect(player.x+12,player.y+5,26,15);
 
     // Фара
-    ctx.fillStyle = "yellow";
+    ctx.fillStyle="yellow";
+
     ctx.beginPath();
-    ctx.arc(player.x + 25, player.y, 5, 0, Math.PI * 2);
+    ctx.arc(player.x+25,player.y,5,0,Math.PI*2);
     ctx.fill();
+
 }
 
 function drawBottles(){
@@ -217,17 +280,34 @@ function drawBottles(){
     bottles.forEach(b=>{
 
         // Горлечко
-        ctx.fillStyle="#00aa00";
-        ctx.fillRect(b.x+8,b.y,8,8);
+        ctx.fillStyle="#008800";
+        ctx.fillRect(
+            b.x+8,
+            b.y,
+            8,
+            8
+        );
 
         // Пляшка
         ctx.fillStyle="#00ff44";
-        ctx.fillRect(b.x+4,b.y+8,16,28);
+        ctx.fillRect(
+            b.x+4,
+            b.y+8,
+            16,
+            28
+        );
 
         // Блик
         ctx.fillStyle="rgba(255,255,255,0.4)";
-        ctx.fillRect(b.x+7,b.y+12,3,18);
+        ctx.fillRect(
+            b.x+7,
+            b.y+12,
+            3,
+            18
+        );
+
     });
+
 }
 
 function drawObstacles(){
@@ -245,21 +325,49 @@ function drawObstacles(){
 
         // Смуга
         ctx.fillStyle="white";
-        ctx.fillRect(o.x+10,o.y+35,40,8);
+        ctx.fillRect(
+            o.x+10,
+            o.y+35,
+            40,
+            8
+        );
+
     });
+
 }
 
 function drawGameOver(){
 
     ctx.fillStyle="rgba(0,0,0,0.7)";
-    ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.fillRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
 
     ctx.fillStyle="white";
     ctx.font="40px Arial";
-    ctx.fillText("GAME OVER",55,300);
+    ctx.fillText(
+        "GAME OVER",
+        55,
+        300
+    );
 
     ctx.font="30px Arial";
-    ctx.fillText("Очки: "+score,130,360);
+    ctx.fillText(
+        "Очки: "+score,
+        120,
+        360
+    );
+
+    ctx.font="20px Arial";
+    ctx.fillText(
+        "Онови сторінку для рестарту",
+        60,
+        420
+    );
+
 }
 
 function gameLoop(){
@@ -267,18 +375,20 @@ function gameLoop(){
     update();
 
     drawRoad();
-    drawPlayer();
     drawBottles();
     drawObstacles();
+    drawPlayer();
 
     if(gameOver){
         drawGameOver();
     }
 
     requestAnimationFrame(gameLoop);
+
 }
 
 gameLoop();
+
 </script>
 
 </body>
