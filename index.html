@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Збирач пляшок</title>
+
+<style>
+body{
+    margin:0;
+    overflow:hidden;
+    background:#222;
+}
+
+canvas{
+    display:block;
+    margin:auto;
+    background:#444;
+}
+
+#score{
+    position:absolute;
+    top:10px;
+    left:10px;
+    color:white;
+    font-size:24px;
+    font-family:Arial;
+}
+</style>
+</head>
+<body>
+
+<div id="score">Очки: 0</div>
+<canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+canvas.width = 400;
+canvas.height = 700;
+
+let score = 0;
+let gameOver = false;
+
+const player = {
+    x: 175,
+    y: 580,
+    width: 50,
+    height: 80,
+    speed: 8
+};
+
+let bottles = [];
+let obstacles = [];
+
+const keys = {};
+
+document.addEventListener("keydown", e=>{
+    keys[e.key] = true;
+});
+
+document.addEventListener("keyup", e=>{
+    keys[e.key] = false;
+});
+
+function spawnBottle(){
+    bottles.push({
+        x: Math.random()*350,
+        y: -30,
+        width: 25,
+        height: 40
+    });
+}
+
+function spawnObstacle(){
+    obstacles.push({
+        x: Math.random()*340,
+        y: -50,
+        width: 60,
+        height: 60
+    });
+}
+
+setInterval(spawnBottle,1200);
+setInterval(spawnObstacle,1500);
+
+function rectCollision(a,b){
+    return (
+        a.x < b.x+b.width &&
+        a.x+a.width > b.x &&
+        a.y < b.y+b.height &&
+        a.y+a.height > b.y
+    );
+}
+
+function update(){
+
+    if(gameOver) return;
+
+    if(keys["ArrowLeft"]){
+        player.x -= player.speed;
+    }
+
+    if(keys["ArrowRight"]){
+        player.x += player.speed;
+    }
+
+    if(player.x < 0) player.x = 0;
+    if(player.x > canvas.width-player.width)
+        player.x = canvas.width-player.width;
+
+    bottles.forEach((b,index)=>{
+
+        b.y += 5;
+
+        if(rectCollision(player,b)){
+            bottles.splice(index,1);
+            score++;
+            document.getElementById("score").innerText =
+            "Очки: " + score;
+        }
+
+        if(b.y > canvas.height){
+            bottles.splice(index,1);
+        }
+    });
+
+    obstacles.forEach((o,index)=>{
+
+        o.y += 7;
+
+        if(rectCollision(player,o)){
+            gameOver = true;
+        }
+
+        if(o.y > canvas.height){
+            obstacles.splice(index,1);
+        }
+    });
+}
+
+function drawRoad(){
+
+    ctx.fillStyle="#555";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    ctx.strokeStyle="white";
+    ctx.lineWidth=6;
+
+    for(let y=0;y<canvas.height;y+=50){
+        ctx.beginPath();
+        ctx.moveTo(canvas.width/2,y);
+        ctx.lineTo(canvas.width/2,y+25);
+        ctx.stroke();
+    }
+}
+
+function drawPlayer(){
+
+    ctx.fillStyle="blue";
+    ctx.fillRect(
+        player.x,
+        player.y,
+        player.width,
+        player.height
+    );
+}
+
+function drawBottles(){
+
+    ctx.fillStyle="lime";
+
+    bottles.forEach(b=>{
+        ctx.fillRect(
+            b.x,
+            b.y,
+            b.width,
+            b.height
+        );
+    });
+}
+
+function drawObstacles(){
+
+    ctx.fillStyle="red";
+
+    obstacles.forEach(o=>{
+        ctx.fillRect(
+            o.x,
+            o.y,
+            o.width,
+            o.height
+        );
+    });
+}
+
+function drawGameOver(){
+
+    ctx.fillStyle="rgba(0,0,0,0.7)";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    ctx.fillStyle="white";
+    ctx.font="40px Arial";
+    ctx.fillText("GAME OVER",55,300);
+
+    ctx.font="30px Arial";
+    ctx.fillText("Очки: "+score,130,360);
+}
+
+function gameLoop(){
+
+    update();
+
+    drawRoad();
+    drawPlayer();
+    drawBottles();
+    drawObstacles();
+
+    if(gameOver){
+        drawGameOver();
+    }
+
+    requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+
+</body>
+</html>
