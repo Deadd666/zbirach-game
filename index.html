@@ -140,15 +140,26 @@ function update(){
     });
 }
 
+let roadOffset = 0;
+
 function drawRoad(){
 
-    ctx.fillStyle="#555";
+    roadOffset += 8;
+
+    ctx.fillStyle="#2d2d2d";
     ctx.fillRect(0,0,canvas.width,canvas.height);
 
-    ctx.strokeStyle="white";
-    ctx.lineWidth=6;
+    // Узбіччя
+    ctx.fillStyle="#2f8f2f";
+    ctx.fillRect(0,0,40,canvas.height);
+    ctx.fillRect(canvas.width-40,0,40,canvas.height);
 
-    for(let y=0;y<canvas.height;y+=50){
+    // Лінії дороги
+    ctx.strokeStyle="white";
+    ctx.lineWidth=5;
+
+    for(let y=-50 + (roadOffset % 50); y<canvas.height; y+=50){
+
         ctx.beginPath();
         ctx.moveTo(canvas.width/2,y);
         ctx.lineTo(canvas.width/2,y+25);
@@ -158,40 +169,65 @@ function drawRoad(){
 
 function drawPlayer(){
 
-    ctx.fillStyle="blue";
-    ctx.fillRect(
-        player.x,
-        player.y,
-        player.width,
-        player.height
-    );
+    // Колеса
+    ctx.fillStyle = "black";
+    ctx.beginPath();
+    ctx.arc(player.x + 12, player.y + 65, 10, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(player.x + 38, player.y + 65, 10, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Корпус мотоцикла
+    ctx.fillStyle = "#ff6600";
+    ctx.fillRect(player.x + 8, player.y + 15, 34, 25);
+
+    // Бак
+    ctx.fillStyle = "#ff3300";
+    ctx.fillRect(player.x + 12, player.y + 5, 26, 15);
+
+    // Фара
+    ctx.fillStyle = "yellow";
+    ctx.beginPath();
+    ctx.arc(player.x + 25, player.y, 5, 0, Math.PI * 2);
+    ctx.fill();
 }
 
 function drawBottles(){
 
-    ctx.fillStyle="lime";
-
     bottles.forEach(b=>{
-        ctx.fillRect(
-            b.x,
-            b.y,
-            b.width,
-            b.height
-        );
+
+        // Горлечко
+        ctx.fillStyle="#00aa00";
+        ctx.fillRect(b.x+8,b.y,8,8);
+
+        // Пляшка
+        ctx.fillStyle="#00ff44";
+        ctx.fillRect(b.x+4,b.y+8,16,28);
+
+        // Блик
+        ctx.fillStyle="rgba(255,255,255,0.4)";
+        ctx.fillRect(b.x+7,b.y+12,3,18);
     });
 }
 
 function drawObstacles(){
 
-    ctx.fillStyle="red";
-
     obstacles.forEach(o=>{
-        ctx.fillRect(
-            o.x,
-            o.y,
-            o.width,
-            o.height
-        );
+
+        // Конус
+        ctx.fillStyle="orange";
+
+        ctx.beginPath();
+        ctx.moveTo(o.x+30,o.y);
+        ctx.lineTo(o.x,o.y+60);
+        ctx.lineTo(o.x+60,o.y+60);
+        ctx.fill();
+
+        // Смуга
+        ctx.fillStyle="white";
+        ctx.fillRect(o.x+10,o.y+35,40,8);
     });
 }
 
